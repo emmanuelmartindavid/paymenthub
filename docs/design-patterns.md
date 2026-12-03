@@ -21,9 +21,15 @@ Patterns are selected to solve concrete problems, not to maximize the number of 
 - **Registry:** `ProviderRegistry` explicitly registers allowed strategies, rejects unknown and duplicate names.
 - Stable synthetic references for the same payment/provider; these pure simulators do not perform real network calls or persist external transactions. A stable reference alone is not proof of remote idempotency.
 
+## Signed webhook inbox (implemented in webhook-inbox branch; pending CI)
+
+- **Transactional Inbox / Idempotent Receiver:** validate HMAC over timestamp and raw bytes; persist a normalized event with unique provider/event identity and fingerprint. Identical replays return the original receipt; conflicting replays return 409. No raw body or signing secret is retained.
+- A 300-second timestamp tolerance, provider-specific configured secrets, body size limit and route throttling are defensive controls, not substitutes for production network controls.
+- Events remain `received` until the processing phase adds durable provider association and safe application. No payment transitions occur during receipt; out-of-order handling is planned, not yet implemented.
+
 ## Planned patterns (not yet implemented)
 
-- Transactional Inbox / Outbox: persist inbound events and outbound work atomically; workers tolerate redelivery.
+- Transactional Outbox: persist outbound work atomically; workers tolerate redelivery.
 - Retry with backoff and bounded attempts: recover transient errors while escalating uncertain outcomes.
 - Reconciliation: deterministic matching and discrepancy classification.
 
