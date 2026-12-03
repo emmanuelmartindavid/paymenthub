@@ -1,0 +1,30 @@
+name: Prepare Livewire dependency lock
+on:
+  push:
+    branches: [feat/livewire-operations]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lock:
+    if: github.ref == 'refs/heads/feat/livewire-operations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - run: composer require 'livewire/livewire:^4.4.7' --no-interaction --prefer-dist
+      - run: composer validate --strict && composer audit --locked && vendor/bin/pint --test
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add composer.json composer.lock
+          git rm .github/workflows/prepare-livewire.yml
+          git diff --cached --check
+          git commit -m 'build: lock Livewire 4 dependencies'
+          git push origin HEAD:feat/livewire-operations
