@@ -102,3 +102,56 @@ jobs:
         run: |
           docker compose logs --tail 100
           docker compose down -v
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/browser.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: array
+      PAYMENTHUB_MERCHANT: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, mbstring, dom
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: composer install --no-interaction --prefer-dist
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Prepare isolated demo and verify browser
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          touch "$DB_DATABASE"
+          export PAYMENTHUB_API_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$PAYMENTHUB_API_TOKEN"
+          php artisan migrate --force
+          php artisan paymenthub:demo --confirm
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/paymenthub-server.log 2>&1 &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/up
+          python scripts/verify-browser.py
+      - name: Archive visual and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operations-browser
+          path: |
+            evidence/dashboard-*.png
+            evidence/browser.json
+          if-no-files-found: ignore
+      - name: Server diagnostics
+        if: failure()
+        run: cat /tmp/paymenthub-server.log || true
