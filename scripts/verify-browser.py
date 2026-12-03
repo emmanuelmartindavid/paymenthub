@@ -37,6 +37,7 @@ def main():
             page.locator("#status-filter").select_option("")
             page.wait_for_function("document.querySelectorAll('tbody tr').length === 16")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.locator(".table-wrap").evaluate("(node) => node.scrollWidth <= node.clientWidth"), "Payment table clips columns"
             assert not errors, errors
             page.screenshot(path=str(OUT / f"dashboard-{name}.png"), full_page=True)
             page.get_by_role("button", name="Sign out").click()
