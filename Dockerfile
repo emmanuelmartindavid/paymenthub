@@ -1,3 +1,9 @@
+FROM node:24-bookworm-slim AS assets
+WORKDIR /app
+COPY package*.json vite.config.js ./
+COPY resources ./resources
+RUN npm ci && npm run build
+
 FROM composer:2 AS composer
 FROM php:8.5-cli
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev libonig-dev libxml2-dev $PHPIZE_DEPS \
@@ -8,6 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzi
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 COPY . .
+COPY --from=assets /app/public/build /app/public/build
 RUN composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache
