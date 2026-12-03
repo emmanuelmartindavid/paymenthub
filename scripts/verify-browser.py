@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "evidence"
@@ -32,10 +32,13 @@ def main():
             assert page.get_by_role("heading", name="Recent payments").is_visible()
             assert page.get_by_text("demo-snapshot-001").is_visible()
             assert page.locator("tbody tr").count() == 16
+            successful = page.locator("tbody .state.succeeded").count()
+            assert 0 < successful < 16
             page.locator("#status-filter").select_option("succeeded")
-            page.wait_for_function("document.querySelectorAll('tbody tr').length < 16 && document.querySelectorAll('tbody .state.succeeded').length === document.querySelectorAll('tbody tr').length && document.querySelectorAll('tbody tr').length > 0")
+            expect(page.locator("tbody tr")).to_have_count(successful)
+            expect(page.locator("tbody .state.succeeded")).to_have_count(successful)
             page.locator("#status-filter").select_option("")
-            page.wait_for_function("document.querySelectorAll('tbody tr').length === 16")
+            expect(page.locator("tbody tr")).to_have_count(16)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.locator(".table-wrap").evaluate("(node) => node.scrollWidth <= node.clientWidth"), "Payment table clips columns"
             assert not errors, errors
@@ -45,7 +48,8 @@ def main():
             assert not page.get_by_text("ORDER-", exact=False).count()
             results.append({"viewport": name, "width": width, "height": height,
                             "authenticated_rows": 16, "no_horizontal_overflow": True,
-                            "logout_verified": True, "page_errors": errors})
+                            "logout_verified": True, "reactive_filter_verified": True,
+                            "successful_rows": successful, "page_errors": errors})
             context.close()
         browser.close()
     (OUT / "browser.json").write_text(json.dumps(results, indent=2) + "\n")
