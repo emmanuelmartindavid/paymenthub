@@ -1,0 +1,15 @@
+FROM composer:2 AS composer
+FROM php:8.4-cli
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev libonig-dev libxml2-dev $PHPIZE_DEPS \
+    && docker-php-ext-install pdo_mysql mbstring zip dom bcmath \
+    && pecl install redis-6.2.0 && docker-php-ext-enable redis \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+WORKDIR /app
+COPY . .
+RUN composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && chown -R www-data:www-data storage bootstrap/cache
+USER www-data
+EXPOSE 8000
+CMD ["php","artisan","serve","--host=0.0.0.0","--port=8000"]
