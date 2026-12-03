@@ -4,11 +4,11 @@ Independent payment orchestration, webhook processing and financial reconciliati
 
 ## Stack
 
-PHP 8.4, Laravel 13, MySQL 8.4, Redis 7, Docker Compose and GitHub Actions. The initial milestone validates framework boot, database migrations and Redis connectivity. Payment processing is planned, not yet implemented.
+PHP 8.5 (8.4 minimum), Laravel 13, MySQL 8.4, Redis 7, Docker Compose and GitHub Actions. The initial milestone validates framework boot, database migrations and Redis connectivity. Payment processing is planned, not yet implemented.
 
 ## Local development
 
-Requires PHP 8.4, Composer and SQLite (or MySQL/Redis for integration testing).
+Requires PHP 8.4 or 8.5, Composer and SQLite (or MySQL/Redis for integration testing).
 
 ```sh
 composer install
@@ -37,6 +37,6 @@ The Docker stack is a local development demo; only its HTTP port is published, b
 
 ## Architecture and roadmap
 
-See [architecture and invariants](docs/architecture.md). CI runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. Subsequent milestones add the payment domain, deterministic provider simulators, signed webhook inbox, durable processing and reconciliation.
+See [architecture and invariants](docs/architecture.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. Subsequent milestones add the payment domain, deterministic provider simulators, signed webhook inbox, durable processing and reconciliation.
 
 This is a portfolio laboratory, not a production payment service or a copy of any employer's software.
