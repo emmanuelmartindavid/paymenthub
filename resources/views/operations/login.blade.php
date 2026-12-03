@@ -10,8 +10,8 @@
         <form method="post" action="{{ route('operations.login') }}">
             @csrf
             <label for="token">Sandbox access token</label>
-            <input id="token" type="password" name="token" required maxlength="512" autocomplete="current-password">
-            @error('token')<p role="alert" class="notice">{{ $message }}</p>@enderror
+            <input id="token" type="password" name="password" required maxlength="512" autocomplete="current-password">
+            @error('password')<p role="alert" class="notice">{{ $message }}</p>@enderror
             <button type="submit">Open workspace</button>
         </form>
     @endif
