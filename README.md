@@ -4,7 +4,7 @@ Independent payment orchestration, webhook processing and financial reconciliati
 
 ## Stack
 
-PHP 8.5 (8.4 minimum), Laravel 13, MySQL 8.4, Redis 7, Docker Compose and GitHub Actions. The initial milestone validates framework boot, database migrations and Redis connectivity. The internal payment domain supports validated synthetic payment creation, idempotency, versioned transitions and atomic audit history. No provider, HTTP payment API or real processing is available yet.
+PHP 8.5 (8.4 minimum), Laravel 13, MySQL 8.4, Redis 7, Docker Compose and GitHub Actions. The initial milestone validates framework boot, database migrations and Redis connectivity. The internal payment domain supports validated synthetic payment creation, idempotency, versioned transitions and atomic audit history. Synthetic provider adapters, signed webhook inbox, a durable database worker, reconciliation snapshots and an authenticated operations API/dashboard are implemented in this branch. No live processing is supported.
 
 ## Local development
 
@@ -37,6 +37,6 @@ The Docker stack is a local development demo; only its HTTP port is published, b
 
 ## Architecture and roadmap
 
-See [architecture and invariants](docs/architecture.md) and [design patterns and trade-offs](docs/design-patterns.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. Subsequent milestones add deterministic provider simulators, signed webhook inbox, durable processing and reconciliation.
+See [architecture and invariants](docs/architecture.md) and [design patterns and trade-offs](docs/design-patterns.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. See [API contract and local demo](docs/api.md) for authentication, synthetic payment submission and worker commands. The dashboard is read-only and uses Blade with static CSS; Livewire and Tailwind are planned for a subsequent interface iteration.
 
 This is a portfolio laboratory, not a production payment service or a copy of any employer's software.
