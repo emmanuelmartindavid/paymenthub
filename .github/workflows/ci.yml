@@ -71,6 +71,18 @@ jobs:
       - run: composer audit --locked
       - run: vendor/bin/pint --test
       - run: php artisan test
+      - name: Independent MySQL concurrency and replay verification
+        if: matrix.database == 'mysql' && matrix.php == '8.5'
+        env:
+          PAYMENTHUB_CONCURRENCY_TEST: '1'
+        run: python3 scripts/verify-concurrency.py
+      - name: Upload measured concurrency evidence
+        if: always() && matrix.database == 'mysql' && matrix.php == '8.5'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-concurrency
+          path: evidence/mysql-concurrency.json
+          if-no-files-found: ignore
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
