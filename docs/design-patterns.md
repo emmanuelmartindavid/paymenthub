@@ -35,9 +35,12 @@ Patterns are selected to solve concrete problems, not to maximize the number of 
 - **Polling publisher/consumer:** the database-backed CLI worker `php artisan paymenthub:process --limit=100` is intentionally sufficient for this phase. Redis queues are not yet integrated with the outbox; later Redis notifications must remain optional wake-up hints, never the source of truth.
 - Unmatched inbox events defer for 30 seconds. Retention and manual resolution of unmatched/exhausted records are future operational features.
 
-## Planned patterns (not yet implemented)
+## Reconciliation (implemented in reconciliation branch; pending CI)
 
-- Reconciliation: deterministic matching and discrepancy classification.
+- **Application Service + Value Objects:** `SettlementStatement`, `SettlementLine` and `ReconciliationService` validate a bounded synthetic snapshot and compare it to merchant/provider-scoped internal evidence. No payment is modified.
+- **Idempotent batch import:** canonical sorted fingerprint, unique merchant/provider/batch identity and atomic findings. Replaying a batch returns the original evidence even after payments change; changed content conflicts.
+- Findings classify matched, missing internal/external, status, currency and amount mismatches. Classification priority is status, currency, amount; no automatic corrections.
+- Scope is a complete synthetic snapshot, maximum 1000 internal and 1000 external references, not a bank statement period, settlement ledger or accounting engine. Larger datasets and temporal cutoff semantics require a future design.
 
 ## Trade-offs
 
