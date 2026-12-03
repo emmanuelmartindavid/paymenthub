@@ -32,3 +32,7 @@ Open http://127.0.0.1:8000/ and enter the configured local token. View current p
 ## Webhooks
 
 POST /api/webhooks/{provider}, where provider is atlas or nova. Configure a distinct local secret per provider (32+ characters). Supply Unix seconds in X-PaymentHub-Timestamp and lowercase hex HMAC-SHA256 of timestamp + "." + exact JSON bytes in X-PaymentHub-Signature. Valid JSON has exactly event_id, provider_reference, outcome. Timestamp tolerance is 300 seconds; use fresh timestamps on legitimate retries. Accepted receipts: 202, duplicates: 200, conflicting event identity: 409. A separate worker applies the inbox event.
+
+## Reproducible local demonstration
+
+On an empty disposable database with the configured `demo` merchant and local/testing environment, run `php artisan paymenthub:demo --confirm` (or prefix with `docker compose exec app`). It creates 16 synthetic payments and a reconciliation snapshot. Do not run against existing business data. CI launches Chromium at desktop and mobile sizes, verifies authentication, layout overflow and logout, and archives screenshots and a JSON report. Browser results are pending until CI passes.

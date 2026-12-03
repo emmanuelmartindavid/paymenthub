@@ -19,6 +19,11 @@ if (getenv('PAYMENTHUB_CONCURRENCY_TEST') !== '1'
     exit(2);
 }
 
+set_exception_handler(static function (Throwable $exception): void {
+    fwrite(STDERR, get_class($exception).': '.$exception->getMessage()."\n");
+    exit(1);
+});
+
 $mode = $argv[1] ?? '';
 $outbox = app(PaymentOutbox::class);
 

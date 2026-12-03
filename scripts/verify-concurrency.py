@@ -27,7 +27,10 @@ def worker(mode):
     )
     if result.returncode:
         raise RuntimeError(f"{mode} failed: {result.stderr[-3000:]} {result.stdout[-3000:]}")
-    return json.loads(result.stdout)
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{mode} returned invalid JSON: {result.stdout[-3000:]!r}; stderr: {result.stderr[-3000:]!r}") from exc
 
 
 def parallel(mode):

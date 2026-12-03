@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use JsonException;
 
 final class PaymentController extends Controller
 {
@@ -24,7 +25,14 @@ final class PaymentController extends Controller
         if (strlen($request->getContent()) > 8192) {
             return response()->json(['error' => 'payload_too_large'], 413);
         }
-        $data = $request->json()->all();
+        try {
+            $data = json_decode($request->getContent(), true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return response()->json(['error' => 'invalid_json'], 422);
+        }
+        if (! is_array($data) || array_is_list($data)) {
+            return response()->json(['error' => 'invalid_json_object'], 422);
+        }
         if (array_diff(array_keys($data), ['amount_minor', 'currency', 'reference', 'provider', 'scenario'])) {
             return response()->json(['error' => 'unknown_fields'], 422);
         }
