@@ -19,6 +19,7 @@ def main():
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
             response = page.goto(BASE)
             assert response.status == 200
             assert "no-store" in response.headers.get("cache-control", "")
@@ -31,6 +32,10 @@ def main():
             assert page.get_by_role("heading", name="Recent payments").is_visible()
             assert page.get_by_text("demo-snapshot-001").is_visible()
             assert page.locator("tbody tr").count() == 16
+            page.locator("#status-filter").select_option("succeeded")
+            page.wait_for_function("document.querySelectorAll('tbody tr').length < 16 && document.querySelectorAll('tbody .state.succeeded').length === document.querySelectorAll('tbody tr').length && document.querySelectorAll('tbody tr').length > 0")
+            page.locator("#status-filter").select_option("")
+            page.wait_for_function("document.querySelectorAll('tbody tr').length === 16")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
             page.screenshot(path=str(OUT / f"dashboard-{name}.png"), full_page=True)
