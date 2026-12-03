@@ -25,12 +25,18 @@ Patterns are selected to solve concrete problems, not to maximize the number of 
 
 - **Transactional Inbox / Idempotent Receiver:** validate HMAC over timestamp and raw bytes; persist a normalized event with unique provider/event identity and fingerprint. Identical replays return the original receipt; conflicting replays return 409. No raw body or signing secret is retained.
 - A 300-second timestamp tolerance, provider-specific configured secrets, body size limit and route throttling are defensive controls, not substitutes for production network controls.
-- Events remain `received` until the processing phase adds durable provider association and safe application. No payment transitions occur during receipt; out-of-order handling is planned, not yet implemented.
+- Receipt never mutates payments. The separate inbox processor applies matching provider evidence, defers unmatched events, ignores redundant/older review events and records conflicting terminal outcomes without overwriting terminal states.
+
+## Durable processing (implemented in durable-processing branch; pending CI)
+
+- **Transactional Outbox:** create payment, transition to processing and persist one provider command in the same transaction.
+- **Lease and fencing token:** claim due work atomically, recover expired claims and discard stale worker results. Provider calls happen outside transactions.
+- **Bounded retry/backoff:** retry runtime failures after 5 and 10 seconds, then escalate to review; exhausted crash recovery never invokes the provider again. This is safe only for the deterministic sandbox adapters, not an exactly-once guarantee for external payment services.
+- **Polling publisher/consumer:** the database-backed CLI worker `php artisan paymenthub:process --limit=100` is intentionally sufficient for this phase. Redis queues are not yet integrated with the outbox; later Redis notifications must remain optional wake-up hints, never the source of truth.
+- Unmatched inbox events defer for 30 seconds. Retention and manual resolution of unmatched/exhausted records are future operational features.
 
 ## Planned patterns (not yet implemented)
 
-- Transactional Outbox: persist outbound work atomically; workers tolerate redelivery.
-- Retry with backoff and bounded attempts: recover transient errors while escalating uncertain outcomes.
 - Reconciliation: deterministic matching and discrepancy classification.
 
 ## Trade-offs
