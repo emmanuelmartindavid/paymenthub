@@ -1,0 +1,27 @@
+# Design patterns and engineering decisions
+
+Patterns are selected to solve concrete problems, not to maximize the number of abstractions. Status refers to implementation in the payment-domain branch, subject to CI.
+
+| Pattern / technique | Concrete implementation | Why |
+|---|---|---|
+| Value Object | `App\Domain\Payments\Money` | Immutable validated currency and minor-unit amount; avoid float rounding. |
+| Command object | `CreatePayment` | Immutable input contract and deterministic request fingerprint, independent of HTTP. This is a command DTO, not a full GoF Command dispatcher. |
+| Finite state machine | `PaymentStatus::canTransitionTo` | Centralize legal transitions and prevent terminal state regression. This enum-based FSM is not the polymorphic GoF State pattern. |
+| Application Service | `PaymentService` | Coordinate persistence, transaction boundaries, state checks and audit records without moving business decisions into controllers. |
+| Active Record | `App\Models\Payment` (Eloquent) | Use Laravel's existing persistence abstraction rather than add a pass-through repository. |
+| Idempotent Receiver | unique merchant/key, canonical fingerprint and transactional upsert | Repeat identical requests safely; reject changed payloads without overwriting. |
+| Optimistic concurrency control + row locking | expected version and compare-and-swap inside a transaction | Reject stale state changes and maintain a consistent audit trail. |
+| Append-only transition history | unique payment/version audit records | Preserve state-change evidence atomically with the payment. This is not event sourcing or a tamper-proof ledger. |
+
+## Planned patterns (not yet implemented)
+
+- Strategy / Adapter: provider-specific simulator implementations behind one contract; independent behavior and normalized outcomes.
+- Dependency Injection: resolve provider contracts and services through the Laravel container.
+- Registry: select allowed providers explicitly; avoid an unbounded class-name factory.
+- Transactional Inbox / Outbox: persist inbound events and outbound work atomically; workers tolerate redelivery.
+- Retry with backoff and bounded attempts: recover transient errors while escalating uncertain outcomes.
+- Reconciliation: deterministic matching and discrepancy classification.
+
+## Trade-offs
+
+The current core uses Eloquent inside an application service. No generic repository layer, CQRS, microservices, event sourcing or distributed transactions without a demonstrated need. The payment state is authoritative in the database. Concurrency behavior must be verified against MySQL using independent connections before any throughput or concurrent correctness claim. SQLite is a fast regression environment, not evidence of MySQL locking behavior. Lowercase merchant and idempotency key identifiers keep uniqueness semantics consistent between database engines.
