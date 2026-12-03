@@ -1,2 +1,42 @@
-# paymenthub
-Payment orchestration, webhook processing and financial reconciliation platform built with Laravel.
+# PaymentHub
+
+Independent payment orchestration, webhook processing and financial reconciliation sandbox built with Laravel. **No real funds, card data, banking credentials or live providers.**
+
+## Stack
+
+PHP 8.5 (8.4 minimum), Laravel 13, MySQL 8.4, Redis 7, Docker Compose and GitHub Actions. The initial milestone validates framework boot, database migrations and Redis connectivity. Payment processing is planned, not yet implemented.
+
+## Local development
+
+Requires PHP 8.4 or 8.5, Composer and SQLite (or MySQL/Redis for integration testing).
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan test
+php artisan serve
+```
+
+The health endpoint is at http://localhost:8000/up. For the local MySQL and Redis stack:
+
+```sh
+cp .env.example .env
+# Generate a fresh local key and set APP_KEY in .env:
+openssl rand -base64 32
+# Prefix the generated value with base64:
+docker compose up -d --build --wait
+docker compose exec app php artisan migrate
+curl http://127.0.0.1:8000/up
+docker compose down
+```
+
+The Docker stack is a local development demo; only its HTTP port is published, bound to loopback. Database credentials are local-only defaults and can be overridden in .env. Never reuse them for public deployments. Do not commit .env or secrets.
+
+## Architecture and roadmap
+
+See [architecture and invariants](docs/architecture.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. Subsequent milestones add the payment domain, deterministic provider simulators, signed webhook inbox, durable processing and reconciliation.
+
+This is a portfolio laboratory, not a production payment service or a copy of any employer's software.
