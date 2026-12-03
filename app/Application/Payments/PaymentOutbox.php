@@ -10,7 +10,7 @@ use App\Domain\Payments\ProviderOutcome;
 use App\Domain\Payments\ProviderRequest;
 use App\Domain\Payments\ProviderScenario;
 use App\Models\Payment;
-use Illuminate\Database\QueryException;
+use PDOException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -110,7 +110,7 @@ final readonly class PaymentOutbox
         for ($attempt = 1; ; $attempt++) {
             try {
                 return DB::transaction($callback);
-            } catch (QueryException $exception) {
+            } catch (PDOException $exception) {
                 $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
                 $driverCode = (int) ($exception->errorInfo[1] ?? 0);
                 if ($attempt >= 5 || ($sqlState !== '40001' && ! in_array($driverCode, [1205, 1213], true))) {
