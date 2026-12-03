@@ -13,11 +13,16 @@ Patterns are selected to solve concrete problems, not to maximize the number of 
 | Optimistic concurrency control + row locking | expected version and compare-and-swap inside a transaction | Reject stale state changes and maintain a consistent audit trail. |
 | Append-only transition history | unique payment/version audit records | Preserve state-change evidence atomically with the payment. This is not event sourcing or a tamper-proof ledger. |
 
+## Provider adapters (implemented in provider-adapters branch; pending CI)
+
+- **Strategy:** `PaymentProvider` contract with selectable Atlas and Nova implementations.
+- **Adapter:** `AtlasProvider` maps numeric codes; `NovaProvider` maps nested operation states. Both normalize to `ProviderOutcome`.
+- **Dependency Injection:** Laravel container builds adapters with constructor-injected clients.
+- **Registry:** `ProviderRegistry` explicitly registers allowed strategies, rejects unknown and duplicate names.
+- Stable synthetic references for the same payment/provider; these pure simulators do not perform real network calls or persist external transactions. A stable reference alone is not proof of remote idempotency.
+
 ## Planned patterns (not yet implemented)
 
-- Strategy / Adapter: provider-specific simulator implementations behind one contract; independent behavior and normalized outcomes.
-- Dependency Injection: resolve provider contracts and services through the Laravel container.
-- Registry: select allowed providers explicitly; avoid an unbounded class-name factory.
 - Transactional Inbox / Outbox: persist inbound events and outbound work atomically; workers tolerate redelivery.
 - Retry with backoff and bounded attempts: recover transient errors while escalating uncertain outcomes.
 - Reconciliation: deterministic matching and discrepancy classification.
