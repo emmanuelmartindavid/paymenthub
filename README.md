@@ -37,6 +37,6 @@ The Docker stack is a local development demo; only its HTTP port is published, b
 
 ## Architecture and roadmap
 
-See [architecture and invariants](docs/architecture.md) and [design patterns and trade-offs](docs/design-patterns.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. See [API contract and local demo](docs/api.md) for authentication, synthetic payment submission and worker commands. The dashboard is read-only and uses Blade with static CSS; Livewire and Tailwind are planned for a subsequent interface iteration.
+See [architecture and invariants](docs/architecture.md) and [design patterns and trade-offs](docs/design-patterns.md). CI tests PHP 8.4 and 8.5 on both SQLite and MySQL, and runs PHPUnit, Pint, Composer audit and real MySQL/Redis plus Docker smoke checks. See [reliability harness and evidence](docs/reliability.md) for independent-process concurrency targets. See [API contract and local demo](docs/api.md) for authentication, synthetic payment submission and worker commands. The dashboard is read-only and uses Blade with static CSS; Livewire and Tailwind are planned for a subsequent interface iteration.
 
 This is a portfolio laboratory, not a production payment service or a copy of any employer's software.
