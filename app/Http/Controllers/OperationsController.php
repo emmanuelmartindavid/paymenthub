@@ -35,13 +35,13 @@ final class OperationsController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $request->validate(['token' => ['required', 'string', 'max:512']]);
+        $request->validate(['password' => ['required', 'string', 'max:512']]);
         $token = config('paymenthub.api_token');
         $merchant = config('paymenthub.merchant');
         if (! is_string($token) || strlen($token) < 32 || ! is_string($merchant)
             || ! preg_match('/\A[a-z0-9][a-z0-9_-]{0,63}\z/', $merchant)
-            || ! hash_equals($token, (string) $request->input('token'))) {
-            return redirect('/')->withErrors(['token' => 'Invalid credentials or sandbox not configured.']);
+            || ! hash_equals($token, (string) $request->input('password'))) {
+            return redirect('/')->withErrors(['password' => 'Invalid credentials or sandbox not configured.']);
         }
         $request->session()->regenerate();
         $request->session()->put('operations_identity', hash('sha256', $merchant.':'.$token));
