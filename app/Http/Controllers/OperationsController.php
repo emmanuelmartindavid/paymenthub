@@ -22,15 +22,12 @@ final class OperationsController extends Controller
 
         $scope = DB::table('payments')->where('merchant', $merchant);
         $counts = (clone $scope)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
-        $payments = (clone $scope)->leftJoin('payment_outbox', 'payments.id', '=', 'payment_outbox.payment_id')
-            ->select('payments.id', 'payments.reference', 'payments.amount_minor', 'payments.currency', 'payments.status', 'payment_outbox.provider')
-            ->orderByDesc('payments.created_at')->orderBy('payments.id')->limit(25)->get();
         $runs = DB::table('reconciliation_runs')->where('merchant', $merchant)
             ->select('id', 'batch', 'provider', 'created_at')->orderByDesc('created_at')->orderBy('id')->limit(10)->get();
         $findings = DB::table('reconciliation_findings')->whereIn('run_id', $runs->pluck('id'))
             ->selectRaw('run_id, classification, count(*) as total')->groupBy('run_id', 'classification')->get()->groupBy('run_id');
 
-        return view('operations.dashboard', compact('merchant', 'counts', 'payments', 'runs', 'findings'));
+        return view('operations.dashboard', compact('merchant', 'counts', 'runs', 'findings'));
     }
 
     public function login(Request $request): RedirectResponse
