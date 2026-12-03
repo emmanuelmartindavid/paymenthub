@@ -17,6 +17,7 @@ jobs:
     strategy:
       matrix:
         database: [sqlite, mysql]
+        php: ['8.4', '8.5']
     services:
       mysql:
         image: mysql:8.4
@@ -51,6 +52,7 @@ jobs:
       DB_USERNAME: paymenthub
       DB_PASSWORD: local-ci-only
       REDIS_HOST: 127.0.0.1
+      PAYMENTHUB_TEST_DB: ${{ matrix.database }}
       PAYMENTHUB_TEST_REDIS: "true"
     steps:
       - uses: actions/checkout@v4
@@ -58,13 +60,14 @@ jobs:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, dom, pdo_mysql, pdo_sqlite, redis, bcmath
           coverage: none
           tools: composer:v2
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate --force
+      - run: composer check-platform-reqs
       - run: composer audit --locked
       - run: vendor/bin/pint --test
       - run: php artisan test
