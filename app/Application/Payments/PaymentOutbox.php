@@ -10,6 +10,7 @@ use App\Domain\Payments\ProviderOutcome;
 use App\Domain\Payments\ProviderRequest;
 use App\Domain\Payments\ProviderScenario;
 use App\Models\Payment;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -24,7 +25,7 @@ final readonly class PaymentOutbox
     {
         $this->providers->resolve($provider);
 
-        return DB::transaction(function () use ($command, $provider, $scenario) {
+        return $this->transaction(function () use ($command, $provider, $scenario) {
             $payment = $this->payments->create($command);
             $existing = DB::table('payment_outbox')->where('payment_id', $payment->id)->first();
             if ($existing !== null) {
@@ -46,15 +47,15 @@ final readonly class PaymentOutbox
             ]);
 
             return $payment;
-        }, 3);
+        });
     }
 
     public function runOne(): bool
     {
-        $job = DB::transaction(function () {
+        $job = $this->transaction(function () {
             $job = DB::table('payment_outbox')->whereIn('status', ['queued', 'leased'])
                 ->where('available_at', '<=', now())->orderBy('available_at')->orderBy('payment_id')
-                ->lockForUpdate()->first();
+                ->lock(DB::connection()->getDriverName() === 'mysql' ? 'for update skip locked' : true)->first();
             if ($job === null) {
                 return null;
             }
@@ -74,7 +75,7 @@ final readonly class PaymentOutbox
             }
 
             return DB::table('payment_outbox')->where('payment_id', $job->payment_id)->first();
-        }, 3);
+        });
         if ($job === null) {
             return false;
         }
@@ -103,9 +104,26 @@ final readonly class PaymentOutbox
         return true;
     }
 
+    /** Retry only database contention at transaction boundaries, never provider calls. */
+    private function transaction(callable $callback): mixed
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return DB::transaction($callback);
+            } catch (QueryException $exception) {
+                $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+                $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+                if ($attempt >= 5 || ($sqlState !== '40001' && ! in_array($driverCode, [1205, 1213], true))) {
+                    throw $exception;
+                }
+                usleep(random_int(10000, 30000) * $attempt);
+            }
+        }
+    }
+
     private function finish(string $id, string $token, ?ProviderOutcome $outcome): void
     {
-        DB::transaction(function () use ($id, $token, $outcome) {
+        $this->transaction(function () use ($id, $token, $outcome) {
             $job = DB::table('payment_outbox')->where('payment_id', $id)->lockForUpdate()->first();
             if ($job === null || $job->status !== 'leased' || $job->lease_token !== $token) {
                 return; // A recovered worker owns the lease; stale results are discarded.
@@ -130,6 +148,6 @@ final readonly class PaymentOutbox
                 'lease_token' => null,
                 'updated_at' => now(),
             ]);
-        }, 3);
+        });
     }
 }
