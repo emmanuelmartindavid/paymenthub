@@ -82,6 +82,25 @@ final class OperationsApiTest extends TestCase
         $this->get('/')->assertSee('Operations access')->assertDontSee('own-order');
     }
 
+    public function test_sensitive_responses_are_not_cached_or_embedded(): void
+    {
+        $this->get('/')->assertOk()->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $response = $this->postJson('/api/v1/payments', $this->payload(), $this->headers())->assertAccepted();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+    }
+
+    public function test_malformed_json_is_rejected_without_payment_creation(): void
+    {
+        $this->call('POST', '/api/v1/payments', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_AUTHORIZATION' => 'Bearer '.self::TOKEN,
+            'HTTP_IDEMPOTENCY_KEY' => 'request-1',
+        ], '{invalid')->assertUnprocessable()->assertJsonPath('error', 'invalid_json');
+        $this->assertDatabaseCount('payments', 0);
+    }
+
     public function test_token_rotation_revokes_existing_dashboard_session(): void
     {
         $this->post('/login', ['password' => self::TOKEN])->assertRedirect('/');
