@@ -19,6 +19,9 @@ jobs:
           extensions: mbstring, dom, pdo_mysql, pdo_sqlite, redis, bcmath
           coverage: none
           tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Generate official framework skeleton and lock dependencies
         run: |
           set -euo pipefail
@@ -34,9 +37,16 @@ jobs:
           data["description"] = "Independent payment orchestration and reconciliation sandbox."
           data["require"]["php"] = "^8.4"
           data["require"]["laravel/framework"] = "^13.0"
+          data.setdefault("config", {})["platform"] = {"php": "8.4.0"}
           p.write_text(json.dumps(data, indent=4) + "\n")
           PY
-          composer update --no-install --no-scripts --no-interaction --prefer-dist
+          php -v
+          composer update --no-interaction --prefer-dist --no-scripts
+          vendor/bin/pint
+          sed -i 's/[[:blank:]]*$//' resources/views/welcome.blade.php
+          composer check-platform-reqs
+          composer audit --locked
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           composer validate --strict
           test -s composer.lock
           test -f tests/Feature/FoundationTest.php
