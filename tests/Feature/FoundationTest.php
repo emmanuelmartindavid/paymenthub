@@ -18,7 +18,7 @@ class FoundationTest extends TestCase
 
     public function test_database_is_available_and_migrations_are_applied(): void
     {
-        $this->assertSame(config('database.default'), DB::connection()->getDriverName());
+        $this->assertSame(env('PAYMENTHUB_TEST_DB', config('database.default')), DB::connection()->getDriverName());
         $this->assertTrue(DB::table('migrations')->count() > 0);
     }
 
