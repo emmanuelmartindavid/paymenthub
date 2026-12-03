@@ -1,8 +1,8 @@
 FROM composer:2 AS composer
-FROM php:8.4-cli
+FROM php:8.5-cli
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev libonig-dev libxml2-dev $PHPIZE_DEPS \
     && docker-php-ext-install pdo_mysql mbstring zip dom bcmath \
-    && pecl install redis-6.2.0 && docker-php-ext-enable redis \
+    && pecl install redis-6.3.0 && docker-php-ext-enable redis \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
